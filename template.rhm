@@ -1,6 +1,7 @@
 #lang rhombus/static
 
 import:
+  rhombus/measure
   "util/advent_of_code.rhm" as aoc
   "util/misc.rhm" open
 
@@ -18,7 +19,8 @@ module test:
 
 module part1:
   def input = get_puzzle_input()
-  run1(input)
+  measure.time:
+    run1(input)
 
 fun run2(s): #void
 
@@ -29,4 +31,5 @@ module test:
 
 module part2:
   def input = get_puzzle_input()
-  run2(input)
+  measure.time:
+    run2(input)
