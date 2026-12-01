@@ -6,6 +6,7 @@ export:
 
   <.> <+> <-> <*>
 
+
 class Posn(x :: Int, y :: Int):
   implements Printable
   internal _Posn
