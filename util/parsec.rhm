@@ -1,8 +1,5 @@
 #lang rhombus/static/and_meta
 
-import:
-  "stream.rhm" open
-
 export:
   parse
   parse_string
