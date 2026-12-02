@@ -1,0 +1,111 @@
+#lang rhombus/static
+
+import:
+  rhombus/measure
+  "util/advent_of_code.rhm" as aoc
+  "util/misc.rhm" open
+  lib("data/heap.rkt") as heap
+
+@example_input(test_input1){
+57
+57
+55
+57
+76
+78
+57
+45
+43
+78
+43
+76
+43
+78
+57
+45
+57
+76
+43
+43
+76
+}
+
+fun get_puzzle_input() :: String:
+  aoc.fetch_input(aoc.find_session(), 2026, 1)
+
+
+fun count_values(vs :: List):
+  for values(m :~ Map = {}) (v: vs):
+    m ++ {v: m.get(v, 0) + 1}
+
+
+class Heap(private h :: satisfying(heap.#{heap?})):
+  implements Listable
+
+  constructor (lt :: (Any, Any) -> Boolean): super(heap.#{make-heap}(lt))
+
+  override method to_list():
+    def Array(v, ...) = heap.#{heap->vector}(h)
+    [v, ...]
+
+  method add(v):
+    heap.#{heap-add!}(h, v)
+
+  method count():
+    heap.#{heap-count}(h)
+
+  method min():
+    heap.#{heap-min}(h)
+
+  method remove_min():
+    heap.#{heap-remove-min!}(h)
+
+
+fun select_values(size :: Nat, m :: Map.of(Any, Nat)) : //:: List.of(Pair.of(Any, Nat)):
+  fun id_count_lt(Pair(_, a :~ Nat), Pair(_, b :~ Nat)): a < b
+  def h = Heap(id_count_lt)
+  for:
+    each (k, v) in m
+    cond
+    | h.count() < size:
+        h.add(Pair(k, v))
+    | Pair.rest(h.min()) < v:
+        h.add(Pair(k, v))
+    | ~else: #void
+    when h.count() > size
+    | h.remove_min()
+  h.to_list()
+
+module test:
+  check select_values(2, {"a": 10, "b": 20, "c": 0, "d": 100}) ~is [Pair("b", 20), Pair("d", 100)]
+  check select_values(3, {"a": 10, "b": 20, "c": 0, "d": 100}) ~is [Pair("a", 10), Pair("b", 20), Pair("d", 100)]
+
+
+fun run1(s):
+  def input :: List.of(String):
+    Closeable.let in = Port.Input.open_string(s)
+    in.lines().to_list()
+  count_values(input)
+    |> select_values(3, _)
+    |> fun([Pair(v :: String.to_int, _), ...]): math.product(v, ...)
+
+
+module test:
+  check run1(test_input1) ~is 186276
+
+module part1:
+  def input = get_puzzle_input()
+  measure.time:
+    run1(input)
+
+fun run2(s): #void
+
+#//
+module test:
+  check run2(test_input1) ~is #false
+
+
+module part2:
+  def input = get_puzzle_input()
+  measure.time:
+    run2(input)
