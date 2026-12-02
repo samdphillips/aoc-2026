@@ -1,0 +1,103 @@
+#lang rhombus/static/and_meta
+
+import:
+  rhombus/measure
+  "util/advent_of_code.rhm" as aoc
+  "util/misc.rhm" open
+
+def test_input1 = "obbvb"
+def test_input2 = "roygbv"
+def test_input3 = "vbgyor"
+def test_input4 = "vvvvvv"
+
+fun get_puzzle_input():
+  aoc.fetch_input(aoc.find_session(), 2026, 2).trim()
+
+annot.def CNat = Int.in(0..6)
+
+def cs = "roygbv"
+
+def color_value :~ Map.of(Char, CNat):
+  for Map:
+    each:
+      i in 0..6
+      c in cs
+    values(c, i)
+
+fun step_incr(cur :: CNat, next :: CNat) :: matching(0 || 1):
+  if cur < next | 0 | 1
+
+fun do_run1(s :: String):
+  for values(incr = 0, cur = 0) (ch in s):
+    let next = color_value.get(ch)
+    let i_off = step_incr(cur, next)
+    values(i_off + incr, next)
+
+fun run1(s):
+  def values(incr, off) = do_run1(s)
+  incr * 6 + off
+
+module test:
+  check run1(test_input1) ~is 16
+  check run1(test_input2) ~is 11
+  check run1(test_input3) ~is 30
+  check run1(test_input4) ~is 35
+
+module part1:
+  def input = get_puzzle_input()
+  measure.time:
+    run1(input)
+
+
+fun count_values(vs :: String):
+  for values(m :~ Map = {}) (v: vs):
+    m ++ {v: m.get(v, 0) + 1}
+
+def orders :~ Map.of(Char, List):
+  for Map:
+    each: i in 0..6
+          c in cs
+    def ord:
+      for List (j in [0, 5, 4, 3, 2, 1]):
+        cs[(j + i) mod 6]
+    values(c, ord)
+
+fun do_rewrite_step(cur :: Char, counts :: Map.of(Char, Nat), seq :: List):
+  def step && Pair(next, _):
+    for any (o in orders[cur]):
+      let c = counts.get(o, #false)
+      c && Pair(o, c)
+  values(next, counts.remove(next), seq.add(step))
+
+fun rewrite_program(s :: String):
+  def counts = count_values(s)
+  recur do_rewrite(cur = Char"r", counts = counts, seq = []):
+    match counts
+    | Map.empty: seq
+    | ~else:
+        call_with_values(fun (): do_rewrite_step(cur, counts, seq),
+                         do_rewrite)
+
+fun do_run2(pgm :: List.of(Pair.of(Char, Nat))):
+  for values(incr = 0, cur = 0):
+    each Pair(ch, count) in pgm
+    each i in 0..count
+    let next = color_value.get(ch)
+    let i_off = step_incr(cur, next)
+    values(i_off + incr, next)
+
+fun run2(s):
+  def values(incr, off) = do_run2(rewrite_program(s))
+  incr * 6 + off
+
+module test:
+  check run2("rybryb") ~is 32
+  check run2("vrvbvg") ~is 33
+  check run2("groovyyoyo") ~is 55
+  check run2("roygbvroygbvroygbv") ~is 103
+
+
+module part2:
+  def input = get_puzzle_input()
+  measure.time:
+    run2(input)
