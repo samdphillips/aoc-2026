@@ -60,35 +60,54 @@ class Heap(private h :: satisfying(heap.#{heap?})):
   method remove_min():
     heap.#{heap-remove-min!}(h)
 
-
-fun select_values(size :: Nat, m :: Map.of(Any, Nat)) : //:: List.of(Pair.of(Any, Nat)):
-  fun id_count_lt(Pair(_, a :~ Nat), Pair(_, b :~ Nat)): a < b
-  def h = Heap(id_count_lt)
-  for:
-    each (k, v) in m
-    cond
-    | h.count() < size:
-        h.add(Pair(k, v))
-    | Pair.rest(h.min()) < v:
-        h.add(Pair(k, v))
-    | ~else: #void
-    when h.count() > size
-    | h.remove_min()
-  h.to_list()
+fun select_values(end :: matching(#'lo || #'hi),
+                  size :: Nat,
+                  m :: Map.of(Any, Nat))
+  :: List.of(Pair.of(Any, Nat)):
+    def dir_op:
+      match end
+      | #'hi: math.less
+      | #'lo: math.greater
+    fun id_count_lt(Pair(_, a :~ Nat), Pair(_, b :~ Nat)): dir_op(a, b)
+    def h = Heap(id_count_lt)
+    for:
+      each (k, v) in m
+      cond
+      | h.count() < size:
+          h.add(Pair(k, v))
+      | dir_op(Pair.rest(h.min()), v):
+          h.add(Pair(k, v))
+      | ~else: #void
+      when h.count() > size
+      | h.remove_min()
+    h.to_list()
 
 module test:
-  check select_values(2, {"a": 10, "b": 20, "c": 0, "d": 100}) ~is [Pair("b", 20), Pair("d", 100)]
-  check select_values(3, {"a": 10, "b": 20, "c": 0, "d": 100}) ~is [Pair("a", 10), Pair("b", 20), Pair("d", 100)]
+  check:
+    select_values(#'hi, 2, {"a": 10, "b": 20, "c": 0, "d": 100})
+    ~is [Pair("b", 20), Pair("d", 100)]
+  check:
+    select_values(#'hi, 3, {"a": 10, "b": 20, "c": 0, "d": 100})
+    ~is [Pair("a", 10), Pair("b", 20), Pair("d", 100)]
+  check:
+    select_values(#'lo, 2, {"a": 10, "b": 20, "c": 0, "d": 100})
+    ~is [Pair("a", 10), Pair("c", 0)]
+  check:
+    select_values(#'lo, 3, {"a": 10, "b": 20, "c": 0, "d": 100})
+    ~is [Pair("b", 20), Pair("a", 10), Pair("c", 0)]
 
 
-fun run1(s):
+fun solve(s :: String, dir :: matching(#'lo || #'hi)) :: Nat:
   def input :: List.of(String):
     Closeable.let in = Port.Input.open_string(s)
     in.lines().to_list()
   count_values(input)
-    |> select_values(3, _)
+    |> select_values(dir, 3, _)
     |> fun([Pair(v :: String.to_int, _), ...]): math.product(v, ...)
 
+
+fun run1(s):
+  solve(s, #'hi)
 
 module test:
   check run1(test_input1) ~is 186276
@@ -98,12 +117,12 @@ module part1:
   measure.time:
     run1(input)
 
-fun run2(s): #void
 
-#//
+fun run2(s):
+  solve(s, #'lo)
+
 module test:
-  check run2(test_input1) ~is #false
-
+  check run2(test_input1) ~is 193050
 
 module part2:
   def input = get_puzzle_input()
