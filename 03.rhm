@@ -1,0 +1,147 @@
+#lang rhombus/static
+
+import:
+  rhombus/measure
+  "util/advent_of_code.rhm" as aoc
+  "util/grid.rhm" open
+  "util/misc.rhm" open
+
+@example_input(test_input1_1){
+#...#
+.....
+.....
+.....
+#...#
+}
+
+@example_input(test_input1_2){
+.#..#
+.....
+.....
+.#..#
+.....
+}
+
+@example_input(test_input1_3){
+.....
+.....
+.##..
+.##..
+.....
+}
+
+@example_input(test_input1_4){
+#.###
+.##.#
+##.##
+.#.#.
+.##.#
+}
+
+@example_input(test_input2_1){
+#..#
+.##.
+.##.
+#..#
+}
+
+@example_input(test_input2_2){
+#...#
+.....
+..#.#
+.....
+#.#.#
+}
+
+@example_input(test_input2_3){
+#...#..
+.......
+..#...#
+.......
+#...#..
+.......
+..#...#
+}
+
+@example_input(test_input2_4){
+.##..
+.##.#
+.....
+#.##.
+..##.
+}
+
+@example_input(test_input5_1){
+#.#.#
+.....
+#.#.#
+.....
+#.#.#
+}
+
+@example_input(test_input30_1){
+#####
+#####
+#####
+#####
+#####
+}
+
+
+fun get_puzzle_input():
+  aoc.fetch_input(aoc.find_session(), 2026, 3)
+
+fun corners(p :: Posn, d :: Nat) :: List:
+  [p, p <+> (0 <.> d), p <+> (d <.> 0), p <+> (d <.> d)]
+
+fun set_contains_all(st :: Set, vs :: List):
+  for all (v in vs): st.contains(v)
+
+fun run1(s):
+  def g = Grid(s)
+
+  def all_trees:
+    let posns = g.find_all(Char"#")
+    Set(&posns)
+
+  for math.sum:
+    each ri in g.rows
+    def r = g.find_all_row(Char"#", ri)
+    each i in 0..r.length()
+    each j in i+1..r.length()
+    def w = r[j].x - r[i].x
+    def c = corners(r[i], w)
+    keep_when set_contains_all(all_trees, c)
+    1
+
+module test:
+  check run1(test_input1_1) ~is 1
+  check run1(test_input1_2) ~is 1
+  check run1(test_input1_3) ~is 1
+  check run1(test_input1_4) ~is 1
+
+  check run1(test_input2_1) ~is 2
+  check run1(test_input2_2) ~is 2
+  check run1(test_input2_3) ~is 2
+  check run1(test_input2_4) ~is 2
+
+  check run1(test_input5_1) ~is 5
+  check run1(test_input30_1) ~is 30
+
+
+module part1:
+  def input = get_puzzle_input()
+  measure.time:
+    run1(input)
+
+fun run2(s): #void
+
+#//
+module test:
+  check run2(test_input1) ~is #false
+
+
+module part2:
+  def input = get_puzzle_input()
+  measure.time:
+    run2(input)
