@@ -91,8 +91,17 @@ import:
 fun get_puzzle_input():
   aoc.fetch_input(aoc.find_session(), 2026, 3)
 
-fun corners(p :: Posn, d :: Nat) :: List:
-  [p, p <+> (0 <.> d), p <+> (d <.> 0), p <+> (d <.> d)]
+fun corners :: List
+| corners(p :: Posn, d :: Posn):
+    corners(p, d.x, d.y)
+| corners(p :: Posn, dx :: Nat, dy :: Nat):
+    recur do_corners (t = 3, cs :~ List = [ p ], px = p.x, py = p.y, dx = dx, dy = dy):
+      cond
+      | t == 0: cs
+      | ~else:
+          let nx = px + dx
+          let ny = py + dy
+          do_corners(t - 1, cs.add(nx <.> ny), nx, ny, -dy, dx)
 
 fun set_contains_all(st :: Set, vs :: List):
   for all (v in vs): st.contains(v)
@@ -110,7 +119,7 @@ fun run1(s):
     each i in 0..r.length()
     each j in i+1..r.length()
     def w = r[j].x - r[i].x
-    def c = corners(r[i], w)
+    def c = corners(r[i], w, 0)
     keep_when set_contains_all(all_trees, c)
     1
 
@@ -134,12 +143,101 @@ module part1:
   measure.time:
     run1(input)
 
-fun run2(s): #void
+fun set_filter(st :: Set, keep_fun :: (~any) -> ~any) :: List:
+  for List (v in st):
+    keep_when keep_fun(v)
+    v
 
-#//
+fun run2(s):
+  def g = Grid(s)
+
+  def all_trees :~ Set.of(Posn):
+    let posns = g.find_all(Char"#")
+    Set(&posns)
+
+  for math.sum:
+    each ul in all_trees
+    fun keep(tx <.> ty): tx > ul.x && ty >= ul.y
+    each ur in set_filter(all_trees, keep)
+    def d = ur <-> ul
+    // could try to only keep corners that are in bounds
+    def c = corners(ul, d)
+    keep_when set_contains_all(all_trees, c)
+    1
+
+@example_input(test_input1_1_rot){
+.#...
+....#
+.....
+#....
+...#.
+}
+
+@example_input(test_input1_2_rot){
+..#..
+.....
+#...#
+.....
+..#..
+}
+
+@example_input(test_input1_3_rot){
+....#..
+.......
+#......
+.......
+......#
+.......
+..#....
+}
+
+@example_input(test_input6_1_rot){
+#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#
+}
+
+@example_input(test_input6_2_rot){
+..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#..
+}
+
+@example_input(test_input5_1_rot){
+#.###
+.##.#
+##.##
+.#.#.
+.##.#
+}
+
+@example_input(test_input196_1_rot){
+#######
+#######
+#######
+#######
+#######
+#######
+#######
+}
+
 module test:
-  check run2(test_input1) ~is #false
-
+  check run2(test_input1_1) ~is 1
+  check run2(test_input1_1_rot) ~is 1
+  check run2(test_input1_2_rot) ~is 1
+  check run2(test_input1_3_rot) ~is 1
+  check run2(test_input6_1_rot) ~is 6
+  check run2(test_input6_2_rot) ~is 6
+  check run2(test_input5_1_rot) ~is 5
+  check run2(test_input196_1_rot) ~is 196
 
 module part2:
   def input = get_puzzle_input()
