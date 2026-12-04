@@ -9,7 +9,7 @@ import:
 }
 
 fun get_puzzle_input():
-  aoc.fetch_input(aoc.find_session(), 2025, #false)
+  aoc.fetch_input(aoc.find_session(), 2026, #false)
 
 fun run1(s): #void
 

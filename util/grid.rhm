@@ -105,6 +105,12 @@ class Grid(lines :: List.of(String),
           | find(y + 1)
           | #false
 
+  method find_all_row(ch :: Char, row :: Nat) :: List.of(Posn):
+    for List:
+      each x: 0 .. width
+      keep_when lines[row][x] == ch
+      x <.> row
+
   method find_all(ch :: Char) :: List.of(Posn):
     for List:
       each y: 0 .. height
