@@ -18,6 +18,23 @@ o??v???y
 def test_input2 = "???ggb??"
 def test_input3 = "?v?b??y?"
 
+@example_input(test_input4){
+rro??
+?g
+?g???
+??r?????
+??g?
+??
+yy?v?o
+???v
+b?g??
+?y??v?or
+????r?o
+??
+?????
+?r??v?r
+}
+
 fun get_puzzle_input() :: String:
   aoc.fetch_input(aoc.find_session(), 2026, 4)
 
@@ -85,12 +102,13 @@ module part1:
   measure.time:
     run1(input)
 
-fun run2(s): #void
 
-#//
+fun run2(s :: String):
+  def b = s.replace(~all: #true, "\n", "")
+  find_pgm_size(b)
+
 module test:
-  check run2(test_input1) ~is #false
-
+  check run2(test_input4) ~is 16
 
 module part2:
   def input = get_puzzle_input()
