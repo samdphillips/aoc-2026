@@ -4,6 +4,8 @@ export:
   parse
   parse_string
 
+  <|>
+
   pure
   sequence
   choice
