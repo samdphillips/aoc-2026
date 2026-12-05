@@ -1,0 +1,140 @@
+#lang rhombus/static/and_meta
+
+import:
+  rhombus/measure
+  "util/advent_of_code.rhm" as aoc
+  "util/misc.rhm" open
+  "util/parsec.rhm" as p:
+    expose <|>
+
+def test_input1 = "[9] [*9] [/2] [1->9] [oct] [bksp]"
+
+fun get_puzzle_input() :~ String:
+  aoc.fetch_input(aoc.find_session(), 2026, 5)
+
+annot.def Digit = Int.in(0, 9)
+
+interface Button:
+  method press(st :: Nat) :: Nat
+
+class Val(value :: Digit):
+  implements Button
+
+  override method press(st :: Nat) :: Nat:
+    st * 10 + value
+
+class Mul(value :: Digit):
+  implements Button
+
+  override method press(st :: Nat) :: Nat:
+    st * value
+
+class Div(value :: Digit):
+  implements Button
+  override method press(st :: Nat) :: Nat:
+    st div value
+
+class Convert(old :: Digit, new :: Digit):
+  implements Button
+  override method press(st :: Nat) :: Nat:
+    if st == 0 && old == 0
+    | new
+    | convert(st)
+
+  private method convert(st):
+    cond
+    | st == 0: 0
+    | ~else:
+        let r = st rem 10
+        let st = st div 10
+        convert(st) * 10 + (if r == old | new | r)
+
+class Oct():
+  implements Button
+  override method press(st :: Nat) :: Nat:
+    recur convert(st = st):
+      cond
+      | st == 0: 0
+      | ~else:
+          let r = st rem 8
+          let st = st div 8
+          convert(st) * 10 + r
+
+class Bksp():
+  implements Button
+  override method press(st :: Nat) :: Nat:
+    st div 10
+
+fun parse_button1(maker, inner):
+  p.try(p.sequence:
+          p.char(Char"[")
+          args = inner
+          p.char(Char"]")
+          p.pure(maker(&args)))
+
+def parse_val:
+  parse_button1(Val, p.sequence(p.digit, fun(v): p.pure([v])))
+
+def parse_mul:
+  parse_button1(Mul, p.sequence: p.char(Char"*"); d = p.digit; p.pure([d]))
+
+def parse_div:
+  parse_button1(Div, p.sequence: p.char(Char"/"); d = p.digit; p.pure([d]))
+
+def parse_convert:
+  parse_button1(Convert, p.sequence: a = p.digit; p.string("->"); b = p.digit; p.pure([a,b]))
+
+def parse_oct:
+  parse_button1(Oct, p.sequence: p.string("oct"); p.pure([]))
+
+def parse_bksp:
+  parse_button1(Bksp, p.sequence: p.string("bksp"); p.pure([]))
+
+def parse_button:
+  parse_val <|> parse_mul <|> parse_div <|> parse_convert
+    <|> parse_oct <|> parse_bksp
+
+def parse_buttons:
+  p.many1(p.sequence:
+            p.try(p.spaces) <|> p.pure(#void)
+            parse_button)
+
+fun parse_input(s :: String) :: List.of(Button):
+  def values(btns, []):
+    p.parse_string(parse_buttons, s.trim())
+  btns
+
+fun run1(s):
+  def btns = parse_input(s)
+  def n = btns.length()
+  def Set{vs, ...}:
+    for Set:
+      each i: 0..n
+      each j: 0..n
+      each k: 0..n
+      btns[i].press(0) |> btns[j].press(_) |> btns[k].press(_)
+  math.sum(vs, ...)
+
+module test:
+  check Convert(0, 1).press(100) ~is 111
+  check Convert(0, 1).press(0) ~is 1
+  check Convert(0, 9).press(100) ~is 199
+  check Convert(0, 9).press(0) ~is 9
+  check run1(test_input1) ~is 4268
+
+module part1:
+  def input = get_puzzle_input()
+  measure.time:
+    run1(input)
+
+fun run2(s): #void
+
+#//
+module test:
+  check run2(test_input1) ~is #false
+
+
+module part2:
+  def input = get_puzzle_input()
+  measure.time:
+    run2(input)
