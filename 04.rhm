@@ -1,0 +1,98 @@
+#lang rhombus/static
+
+import:
+  rhombus/measure
+  "util/advent_of_code.rhm" as aoc
+  "util/misc.rhm" open
+
+
+@example_input(test_input1){
+rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+??b?????
+???
+}
+
+def test_input2 = "???ggb??"
+def test_input3 = "?v?b??y?"
+
+fun get_puzzle_input() :: String:
+  aoc.fetch_input(aoc.find_session(), 2026, 4)
+
+fun alphabet_size(s :: String) :: Nat:
+  (for Set (ch in s):
+     skip_when ch == Char"?"
+     ch).length()
+
+fun programs(s :: String) :~ Stream.assume_of(String):
+  def min = alphabet_size(s)
+  def max = s.length()
+  recur generate_programs(i = min):
+    cond
+    | i > max: Stream.empty
+    | ~else:
+        Stream.cons(s.substring(0, i), generate_programs(i + 1))
+
+fun pad_text(s :: String, m :: Nat) :: String:
+  def o = s.length() mod m
+  if o == 0
+  | s
+  | s ++ String.make(m - o, Char"?")
+
+fun cmatch :: maybe(Char)
+| cmatch(Char"?", v): v
+| cmatch(v, Char"?"): v
+| cmatch(a :~ Char, b :~ Char): a == b && a
+
+fun pmatch(pgm :: String, s :: String):
+  let s = pad_text(s, pgm.length())
+  def n = pgm.length()
+  def m = s.length()
+  for all:
+    each i in 0 .. n
+    recur check_positions(i = i, ch = pgm[i]):
+      cond
+      | i < m:
+          let ch = cmatch(ch, s[i])
+          ch && check_positions(i + n, ch)
+      | ~else: #true
+
+fun find_pgm_size(s :: String):
+  match alphabet_size(s)
+  | 0 || 1: 1
+  | ~else:
+      for any (p in programs(s)):
+        pmatch(p, s) && p.length()
+
+fun run1(s :: String):
+  for math.sum (b in s.split("\n")):
+    find_pgm_size(b)
+
+module test:
+  check pmatch("??", test_input2) ~is #false
+  check pmatch("?v?", test_input3) ~is #false
+
+  check run1(test_input1) ~is 16
+  check:
+    for List (b in test_input1.split("\n")):
+      find_pgm_size(b)
+    ~is: [3, 2, 5, 4, 1, 1]
+
+module part1:
+  def input = get_puzzle_input()
+  measure.time:
+    run1(input)
+
+fun run2(s): #void
+
+#//
+module test:
+  check run2(test_input1) ~is #false
+
+
+module part2:
+  def input = get_puzzle_input()
+  measure.time:
+    run2(input)
