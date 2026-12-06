@@ -17,17 +17,20 @@ annot.def Digit = Int.in(0, 9)
 interface Button:
   method press(st :: Nat) :: Nat
 
+  method bounds(old :: Nat, new :: Nat) :: Nat:
+    if new > 9999 | old | new
+
 class Val(value :: Digit):
   implements Button
 
   override method press(st :: Nat) :: Nat:
-    st * 10 + value
+    bounds(st, st * 10 + value)
 
 class Mul(value :: Digit):
   implements Button
 
   override method press(st :: Nat) :: Nat:
-    st * value
+    bounds(st, st * value)
 
 class Div(value :: Digit):
   implements Button
@@ -52,13 +55,15 @@ class Convert(old :: Digit, new :: Digit):
 class Oct():
   implements Button
   override method press(st :: Nat) :: Nat:
-    recur convert(st = st):
-      cond
-      | st == 0: 0
-      | ~else:
-          let r = st rem 8
-          let st = st div 8
-          convert(st) * 10 + r
+    def new_st:
+      recur convert(st = st):
+        cond
+        | st == 0: 0
+        | ~else:
+            let r = st rem 8
+            let st = st div 8
+            convert(st) * 10 + r
+    bounds(st, new_st)
 
 class Bksp():
   implements Button
@@ -127,11 +132,34 @@ module part1:
   measure.time:
     run1(input)
 
-fun run2(s): #void
+fun explore_buttons(buttons :: List.of(Button)) :~ Set:
+  fun explore1(st, status :~ Set) :~ Set:
+    if st in status
+    | status
+    | for values(status = status.add(st)) (btn in buttons):
+        def new_st = btn.press(st)
+        if new_st == st
+        | status
+        | explore1(new_st, status)
+  explore1(0, Set{})
 
-#//
+fun run2(s):
+  def btns = parse_input(s)
+  def states = explore_buttons(btns)
+  for math.sum (st in states): st
+
 module test:
-  check run2(test_input1) ~is #false
+  check:
+    def b = Val(1)
+    b.press(0)
+      |> b.press(_)
+      |> b.press(_)
+      |> b.press(_)
+      |> b.press(_)
+    ~is: 1111
+  check Mul(2).press(9999) ~is 9999
+  check Oct().press(9999) ~is 9999
+  check run2(test_input1) ~is 35332647
 
 
 module part2:
