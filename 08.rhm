@@ -39,17 +39,20 @@ fun parse_input(s :: String) :: Map:
     let v = if k == "seed" | v | v.trim().to_int()
     values(k, v)
 
-fun run1(s):
-  let {"seed": seed :: String,
-       "password_start": start :: Nat,
-       "password_length": length :: Nat}:
-    parse_input(s)
+fun find_password(seed :: String, start :: Nat, length :: Nat) :: String:
   let start = start - 1
   def seed_len = seed.length()
   def chars:
     for List (i: start..start+length):
       seed[position(seed_len, i)]
   String.from_list(chars)
+
+fun run1(s):
+  def {"seed": seed :: String,
+       "password_start": start :: Nat,
+       "password_length": length :: Nat}:
+    parse_input(s)
+  find_password(seed, start, length)
 
 
 module test:
@@ -60,11 +63,15 @@ module part1:
   measure.time:
     run1(input)
 
-fun run2(s): #void
+fun run2(s):
+  def {"seed": seed :: String,
+       "password_start": start :: Nat,
+       "password_length": length :: Nat}:
+    parse_input(s)
+  find_password(seed, 100000000000000 + start, length)
 
-#//
 module test:
-  check run2(test_input1) ~is #false
+  check run2(test_input1) ~is "edebcaac"
 
 
 module part2:
