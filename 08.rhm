@@ -1,0 +1,73 @@
+#lang rhombus/static
+
+import:
+  rhombus/measure
+  "util/advent_of_code.rhm" as aoc
+  "util/misc.rhm" open
+
+@example_input(test_input1){
+Seed: abcde
+Password start: 60
+Password length: 8
+}
+
+fun get_puzzle_input():
+  aoc.fetch_input(aoc.find_session(), 2026, 8)
+
+fun arith_sum(n):
+  n * (n + 1) / 2
+
+fun arith_sum_inv(v):
+  import .math open
+  (sqrt(1 + 8 * v) - 1) / 2
+    |> ceiling(_)
+    |> exact(_)
+
+fun position(N :~ Nat, i):
+  recur do_position(i = i):
+    if i < N
+    | i
+    | let s = i - N + 1
+      let t = arith_sum_inv(s)
+      let u = arith_sum(t) - s
+      do_position(t + u - 1)
+
+fun parse_input(s :: String) :: Map:
+  for Map (line in s.split("\n")):
+    let [k, v] = line.split(": ")
+    let k = k.replace(" ", "_").downcase()
+    let v = if k == "seed" | v | v.trim().to_int()
+    values(k, v)
+
+fun run1(s):
+  let {"seed": seed :: String,
+       "password_start": start :: Nat,
+       "password_length": length :: Nat}:
+    parse_input(s)
+  let start = start - 1
+  def seed_len = seed.length()
+  def chars:
+    for List (i: start..start+length):
+      seed[position(seed_len, i)]
+  String.from_list(chars)
+
+
+module test:
+  check run1(test_input1) ~is "dceacbed"
+
+module part1:
+  def input = get_puzzle_input()
+  measure.time:
+    run1(input)
+
+fun run2(s): #void
+
+#//
+module test:
+  check run2(test_input1) ~is #false
+
+
+module part2:
+  def input = get_puzzle_input()
+  measure.time:
+    run2(input)
